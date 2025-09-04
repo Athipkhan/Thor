@@ -1,0 +1,2479 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thor AI - Natural Language to PLC Structured Text Converter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #7c3aed;
+            --accent: #10b981;
+            --dark: #1e293b;
+            --light: #f8fafc;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        main {
+            flex: 1;
+            /* Makes main content expand and push footer down */
+        }
+
+        .glass-effect {
+            background: rgba(49, 189, 236, 0.511);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+            transform: translateY(0);
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .animate-pulse-slow {
+            animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        .footer {
+            background-color: transparent;
+            /* Primary color */
+            color: #1e3a8a;
+            /* Light text for contrast */
+            text-align: center;
+            border: none;
+            padding: 1rem 0;
+            box-shadow: none;
+        }
+
+        .footer-link {
+            color: var(--accent);
+            /* Accent color for links */
+            text-decoration: underline;
+            margin: 0 0.3rem;
+        }
+
+        .footer-link:hover {
+            color: var(--secondary);
+            /* Hover effect */
+        }
+
+        .typing-animation::after {
+            content: '|';
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #3658ed, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .progress-bar {
+            height: 4px;
+            background: linear-gradient(90deg, #10b981, #1b6ff8, #8b5cf6);
+            animation: progress 2s ease-in-out infinite;
+        }
+
+        @keyframes progress {
+            0% {
+                width: 0%;
+            }
+
+            50% {
+                width: 70%;
+            }
+
+            100% {
+                width: 100%;
+            }
+        }
+
+        .voice-pulse {
+            animation: voicePulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes voicePulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.1);
+                opacity: 0.8;
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(-10px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div class="container max-w-6xl mx-auto">
+        <!-- Login/Signup Modal -->
+        <div id="authModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="glass-effect rounded-2xl p-8 w-full max-w-md">
+                <div class="text-center mb-8">
+                    <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-bolt text-4xl text-blue-600"></i>
+                    </div>
+                    <h2 class="text-3xl font-bold text-white mb-2">Welcome to Thor AI</h2>
+                    <p class="text-gray-200">Convert natural language to PLC structured text</p>
+                </div>
+
+                <div id="loginForm">
+                    <div class="mb-4">
+                        <label class="block text-white mb-2">Email</label>
+                        <input type="email"
+                            class="w-full px-4 py-3 rounded-lg bg-white bg-opacity-10 border border-white border-opacity-20 text-white placeholder-gray-300">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-white mb-2">Password</label>
+                        <input type="password"
+                            class="w-full px-4 py-3 rounded-lg bg-white bg-opacity-10 border border-white border-opacity-20 text-white placeholder-gray-300">
+                    </div>
+                    <button onclick="login()"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold mb-4 transition duration-300">
+                        Sign In
+                    </button>
+                    <button onclick="showSignup()"
+                        class="w-full border border-white border-opacity-30 text-white py-3 rounded-lg font-semibold transition duration-300">
+                        Create New Account
+                    </button>
+                </div>
+
+                <div id="signupForm" class="hidden">
+                    <div class="mb-4">
+                        <label class="block text-white mb-2">Full Name</label>
+                        <input type="text"
+                            class="w-full px-4 py-3 rounded-lg bg-white bg-opacity-10 border border-white border-opacity-20 text-white placeholder-gray-300">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-white mb-2">Email</label>
+                        <input type="email"
+                            class="w-full px-4 py-3 rounded-lg bg-white bg-opacity-10 border border-white border-opacity-20 text-white placeholder-gray-300">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-white mb-2">Password</label>
+                        <input type="password"
+                            class="w-full px-4 py-3 rounded-lg bg-white bg-opacity-10 border border-white border-opacity-20 text-white placeholder-gray-300">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-white mb-2">Confirm Password</label>
+                        <input type="password"
+                            class="w-full px-4 py-3 rounded-lg bg-white bg-opacity-10 border border-white border-opacity-20 text-white placeholder-gray-300">
+                    </div>
+                    <button onclick="signup()"
+                        class="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-lg font-semibold mb-4 transition duration-300">
+                        Create Account
+                    </button>
+                    <button onclick="showLogin()"
+                        class="w-full border border-white border-opacity-30 text-white py-3 rounded-lg font-semibold transition duration-300">
+                        Back to Login
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Application -->
+        <div id="mainApp" class="hidden">
+            <!-- Header -->
+            <header class="glass-effect rounded-2xl p-6 mb-8">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 bg-white rounded-xl flex items-center justify-center mr-4">
+                            <i class="fas fa-bolt text-2xl text-blue-600"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold text-white">Thor AI</h1>
+                            <p class="text-gray-200">Natural Language to PLC Structured Text</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+    
+                        <button onclick="logout()"
+                            class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition duration-300">
+                            <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Input Section -->
+                <div class="glass-effect rounded-2xl p-6">
+                    <h2 class="text-xl font-semibold text-white mb-4">Enter Your Query</h2>
+
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-gray-200">Natural Language Input</label>
+                            <button id="voiceBtn" onclick="toggleVoiceInput()"
+                                class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-full text-sm transition duration-300">
+                                <i class="fas fa-microphone mr-1"></i>Voice Input
+                            </button>
+                        </div>
+                        <textarea id="inputText"
+                            class="w-full h-32 px-4 py-3 rounded-lg bg-white bg-opacity-10 border border-white border-opacity-20 text-white placeholder-gray-300 resize-none"
+                            placeholder="Describe your PLC logic in natural language..."></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <button onclick="convertText()"
+                            class="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white py-3 rounded-lg font-semibold transition duration-300">
+                            <i class="fas fa-bolt mr-2"></i>Convert with AI
+                        </button>
+                        <button onclick="clearInput()"
+                            class="bg-gray-600 hover:bg-gray-700 text-white py-3 rounded-lg font-semibold transition duration-300">
+                            <i class="fas fa-times mr-2"></i>Clear
+                        </button>
+                    </div>       
+
+                    <!-- Example Queries -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-3">Example Queries</h3>
+                        <div class="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto">
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Turn on the pump if the temperature exceeds 75°C')">
+                                <p class="text-sm text-gray-200">Turn on the pump if the temperature exceeds 75°C</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Stop the conveyor belt when the sensor detects an object')">
+                                <p class="text-sm text-gray-200">Stop the conveyor belt when the sensor detects an
+                                    object</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Start the cooling system at 10 PM')">
+                                <p class="text-sm text-gray-200">Start the cooling system at 10 PM</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Send an alert if the pressure drops below 20 PSI')">
+                                <p class="text-sm text-gray-200">Send an alert if the pressure drops below 20 PSI</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Log the temperature every hour')">
+                                <p class="text-sm text-gray-200">Log the temperature every hour</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Activate the alarm if the door is opened')">
+                                <p class="text-sm text-gray-200">Activate the alarm if the door is opened</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Control the lights based on ambient light levels')">
+                                <p class="text-sm text-gray-200">Control the lights based on ambient light levels</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Set the motor speed to 50%')">
+                                <p class="text-sm text-gray-200">Set the motor speed to 50%</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Enable the heater when the room temperature is below 18°C')">
+                                <p class="text-sm text-gray-200">Enable the heater when the room temperature is below
+                                    18°C</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Pause the operation if the emergency button is pressed')">
+                                <p class="text-sm text-gray-200">Pause the operation if the emergency button is pressed
+                                </p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Start the generator when power fails')">
+                                <p class="text-sm text-gray-200">Start the generator when power fails</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Monitor the humidity levels and adjust the fan speed')">
+                                <p class="text-sm text-gray-200">Monitor the humidity levels and adjust the fan speed
+                                </p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Trigger the water spray if the humidity exceeds 60%')">
+                                <p class="text-sm text-gray-200">Trigger the water spray if the humidity exceeds 60%</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Log the operational hours of the machine')">
+                                <p class="text-sm text-gray-200">Log the operational hours of the machine</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Send a notification if the battery level is low')">
+                                <p class="text-sm text-gray-200">Send a notification if the battery level is low</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Control the air conditioning based on occupancy')">
+                                <p class="text-sm text-gray-200">Control the air conditioning based on occupancy</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Activate the backup system every Sunday at midnight')">
+                                <p class="text-sm text-gray-200">Activate the backup system every Sunday at midnight</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Stop the process if the safety guard is removed')">
+                                <p class="text-sm text-gray-200">Stop the process if the safety guard is removed</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Adjust the speed of the fan based on temperature')">
+                                <p class="text-sm text-gray-200">Adjust the speed of the fan based on temperature</p>
+                            </div>
+                            <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-3 rounded-lg cursor-pointer transition duration-300"
+                                onclick="useExample('Record the status of all sensors every 5 minutes')">
+                                <p class="text-sm text-gray-200">Record the status of all sensors every 5 minutes</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Output Section -->
+                <div class="glass-effect rounded-2xl p-6">
+                    <h2 class="text-xl font-semibold text-white mb-4">Structured Text Output</h2>
+
+                    <div id="conversionProcess" class="hidden mb-4">
+                        <div class="bg-blue-600 bg-opacity-20 p-4 rounded-lg">
+                            <div class="flex items-center mb-2">
+                                <div class="w-4 h-4 rounded-full bg-blue-400 animate-pulse-slow mr-2"></div>
+                                <span class="text-white font-medium">AI Processing</span>
+                            </div>
+                            <div class="progress-bar rounded-full"></div>
+                            <p id="processMessage" class="text-gray-200 text-sm mt-2 typing-animation">Analyzing natural
+                                language syntax...</p>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-gray-200">PLC Structured Code</label>
+                            <div class="flex space-x-2">
+                                <button onclick="copyToClipboard()"
+                                    class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded-full text-sm transition duration-300">
+                                    <i class="fas fa-copy mr-1"></i>Copy
+                                </button>
+                                <button onclick="downloadCode()"
+                                    class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1 rounded-full text-sm transition duration-300">
+                                    <i class="fas fa-download mr-1"></i>Download
+                                </button>
+                                <button onclick="sendToPLC()"
+                                    class="bg-orange-600 hover:bg-orange-700 text-white px-3 py-1 rounded-full text-sm transition duration-300">
+                                    <i class="fas fa-plug mr-1"></i>Send to PLC
+                                </button>
+                            </div>
+                        </div>
+                        <div id="outputCode"
+                            class="w-full h-48 px-4 py-3 rounded-lg bg-gray-900 border border-gray-700 text-green-400 font-mono text-sm overflow-auto">
+                            // Structured code will appear here after conversion
+                        </div>
+                    </div>
+
+                    <!-- Documentation Section -->
+                    <div>
+                        <h3 class="text-lg font-semibold text-white mb-3">IEC 61131-3 Documentation</h3>
+                        <div class="bg-white bg-opacity-5 p-4 rounded-lg">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-book text-blue-400 mr-2"></i>
+                                <span class="text-white font-medium">PLC Programming Standards</span>
+                            </div>
+                            <p class="text-gray-200 text-sm mb-3">
+                                IEC 61131-3 is the international standard for programmable controller programming
+                                languages. It defines syntax and semantics for:
+                            </p>
+                            <ul class="text-gray-200 text-sm mb-3 list-disc list-inside">
+                                <li>Structured Text (ST)</li>
+                                <li>Ladder Logic (LD)</li>
+                                <li>Function Block Diagram (FBD)</li>
+                                <li>Instruction List (IL)</li>
+                                <li>Sequential Function Chart (SFC)</li>
+                            </ul>
+                            <button onclick="showDocumentation()"
+                                class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-full text-sm transition duration-300">
+                                <i class="fas fa-external-link-alt mr-1"></i>View Full Documentation
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Conversions -->
+            <div class="glass-effect rounded-2xl p-6 mt-8">
+                <h2 class="text-xl font-semibold text-white mb-4">Recent Conversions</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-4 rounded-lg transition duration-300">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-blue-400 text-sm font-medium">Pump Control</span>
+                            <span class="text-gray-400 text-xs">2 min ago</span>
+                        </div>
+                        <p class="text-gray-200 text-sm mb-2">Turn on pump when level > 80%</p>
+                        <div class="bg-gray-800 p-2 rounded">
+                            <code class="text-green-400 text-xs">IF LevelSensor > 80 THEN Pump := TRUE;</code>
+                        </div>
+                    </div>
+
+                    <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-4 rounded-lg transition duration-300">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-blue-400 text-sm font-medium">Temperature</span>
+                            <span class="text-gray-400 text-xs">15 min ago</span>
+                        </div>
+                        <p class="text-gray-200 text-sm mb-2">Alert if temp exceeds 100°C</p>
+                        <div class="bg-gray-800 p-2 rounded">
+                            <code class="text-green-400 text-xs">IF Temperature > 100 THEN Alarm := TRUE;</code>
+                        </div>
+                    </div>
+
+                    <div class="bg-white bg-opacity-5 hover:bg-opacity-10 p-4 rounded-lg transition duration-300">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-blue-400 text-sm font-medium">Conveyor</span>
+                            <span class="text-gray-400 text-xs">1 hour ago</span>
+                        </div>
+                        <p class="text-gray-200 text-sm mb-2">Stop belt on emergency button</p>
+                        <div class="bg-gray-800 p-2 rounded">
+                            <code class="text-green-400 text-xs">IF EmergencyStop THEN Conveyor := FALSE;</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Authentication functions
+        function showSignup() {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('signupForm').classList.remove('hidden');
+        }
+
+        function showLogin() {
+            document.getElementById('signupForm').classList.add('hidden');
+            document.getElementById('loginForm').classList.remove('hidden');
+        }
+
+        function login() {
+            document.getElementById('authModal').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+        }
+
+        function signup() {
+            document.getElementById('authModal').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+        }
+
+        function logout() {
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('authModal').classList.remove('hidden');
+        }
+
+        // Voice input functionality
+        let recognition = null;
+        let isListening = false;
+
+        function toggleVoiceInput() {
+            if (!('webkitSpeechRecognition' in window)) {
+                alert('Voice input is not supported in this browser');
+                return;
+            }
+
+            if (!recognition) {
+                recognition = new webkitSpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = true;
+
+                recognition.onresult = function (event) {
+                    const transcript = event.results[0][0].transcript;
+                    document.getElementById('inputText').value = transcript;
+                };
+
+                recognition.onend = function () {
+                    isListening = false;
+                    updateVoiceButton();
+                };
+
+                recognition.onerror = function (event) {
+                    isListening = false;
+                    updateVoiceButton();
+                    alert('Voice recognition error: ' + event.error);
+                };
+            }
+
+            if (isListening) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+
+            isListening = !isListening;
+            updateVoiceButton();
+        }
+
+        function updateVoiceButton() {
+            const btn = document.getElementById('voiceBtn');
+            if (isListening) {
+                btn.innerHTML = '<i class="fas fa-microphone-slash mr-1"></i>Stop Listening';
+                btn.classList.add('voice-pulse', 'bg-red-600');
+                btn.classList.remove('bg-blue-600');
+            } else {
+                btn.innerHTML = '<i class="fas fa-microphone mr-1"></i>Voice Input';
+                btn.classList.remove('voice-pulse', 'bg-red-600');
+                btn.classList.add('bg-blue-600');
+            }
+        }
+
+        // Example query function
+        function useExample(query) {
+            document.getElementById('inputText').value = query;
+            document.getElementById('inputText').focus();
+
+            // Add animation effect
+            const inputElement = document.getElementById('inputText');
+            inputElement.classList.add('slide-in');
+            setTimeout(() => {
+                inputElement.classList.remove('slide-in');
+            }, 300);
+        }
+
+        // Clear input function
+        function clearInput() {
+            document.getElementById('inputText').value = '';
+            document.getElementById('outputCode').innerHTML = '// Structured code will appear here after conversion';
+
+            // Add animation effect
+            const inputElement = document.getElementById('inputText');
+            inputElement.classList.add('fade-in');
+            setTimeout(() => {
+                inputElement.classList.remove('fade-in');
+            }, 300);
+        }
+
+        // Conversion function
+        function convertText() {
+            const input = document.getElementById('inputText').value.trim();
+            if (!input) {
+                alert('Please enter some text to convert');
+                return;
+            }
+
+            const processDiv = document.getElementById('conversionProcess');
+            const outputDiv = document.getElementById('outputCode');
+            const processMessage = document.getElementById('processMessage');
+
+            // Show processing animation
+            processDiv.classList.remove('hidden');
+
+            // Simulate AI processing steps
+            const processingSteps = [
+                "Analyzing natural language syntax...",
+                "Identifying PLC components...",
+                "Mapping to IEC 61131-3 standards...",
+                "Generating structured text...",
+                "Optimizing code efficiency...",
+                "Final validation..."
+            ];
+
+            let step = 0;
+            const processInterval = setInterval(() => {
+                if (step < processingSteps.length) {
+                    processMessage.textContent = processingSteps[step];
+                    step++;
+                } else {
+                    clearInterval(processInterval);
+
+                    // Generate structured text based on input
+                    let output = generateStructuredText(input);
+
+                    // Hide processing and show result
+                    setTimeout(() => {
+                        processDiv.classList.add('hidden');
+                        outputDiv.innerHTML = output;
+                        outputDiv.classList.add('fade-in');
+
+                        // Store conversion in history
+                        storeConversion(input, output);
+                    }, 500);
+                }
+            }, 800);
+        }
+
+        // Generate structured text based on input
+        function generateStructuredText(input) {
+            const inputLower = input.toLowerCase();
+            let output = '';
+
+            if (inputLower.includes('pump') && inputLower.includes('temperature')) {
+                output = `// Pump control based on temperature
+IF TemperatureSensor > 75 THEN
+    Pump := TRUE;
+    StatusLED := GREEN;
+ELSE
+    Pump := FALSE;
+    StatusLED := RED;
+END_IF;
+
+// Safety check
+IF TemperatureSensor > 100 THEN
+    EmergencyShutdown := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('conveyor') && inputLower.includes('stop')) {
+                output = `// Conveyor safety control
+IF ObjectSensor = TRUE THEN
+    ConveyorMotor := FALSE;
+    AlarmLight := TRUE;
+    SafetyTimer(PT := T#5S);
+END_IF;
+
+// Emergency stop override
+IF EmergencyStop THEN
+    ConveyorMotor := FALSE;
+    AllSystems := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('cooling') && inputLower.includes('10 pm')) {
+                output = `// Scheduled cooling system
+IF CurrentTime.Hour = 22 AND CurrentTime.Minute = 0 THEN
+    CoolingSystem := TRUE;
+    SystemStatus := "Cooling Active";
+END_IF;
+
+// Temperature-based override
+IF Temperature > 28 THEN
+    CoolingSystem := TRUE;
+END_IF;
+
+IF Temperature < 22 THEN
+    CoolingSystem := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('alert') && inputLower.includes('pressure')) {
+                output = `// Pressure alert system
+IF PressureSensor < 20 THEN
+    AlertSignal := TRUE;
+    LogEvent("Pressure low: " + PressureSensor);
+END_IF;`;
+
+            } else if (inputLower.includes('log') && inputLower.includes('temperature')) {
+                output = `// Temperature logging
+EveryHour:
+    LogTemperature(TemperatureSensor);
+    Wait(3600000); // 1 hour
+    GOTO EveryHour;`;
+
+            }// Continue adding more use cases
+            else if (inputLower.includes('start') && inputLower.includes('chiller')) {
+                output = `// Start chiller
+IF Temperature > 28 THEN
+    Chiller := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('chiller')) {
+                output = `// Stop chiller
+IF Temperature < 24 THEN
+    Chiller := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('sprinkler')) {
+                output = `// Activate sprinkler system
+IF FireDetected THEN
+    Sprinkler := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('sprinkler')) {
+                output = `// Deactivate sprinkler system
+IF FireCleared THEN
+    Sprinkler := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('open') && inputLower.includes('gate')) {
+                output = `// Open gate
+IF VehicleDetected THEN
+    Gate := OPEN;
+END_IF;`;
+
+            } else if (inputLower.includes('close') && inputLower.includes('gate')) {
+                output = `// Close gate
+IF VehicleExited THEN
+    Gate := CLOSED;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('alarm buzzer')) {
+                output = `// Activate alarm buzzer
+IF SecurityBreach THEN
+    AlarmBuzzer := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('alarm buzzer')) {
+                output = `// Deactivate alarm buzzer
+IF SecurityCleared THEN
+    AlarmBuzzer := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('compressor')) {
+                output = `// Start air compressor
+IF Pressure < MinPressure THEN
+    Compressor := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('compressor')) {
+                output = `// Stop air compressor
+IF Pressure >= MaxPressure THEN
+    Compressor := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('mixer')) {
+                output = `// Start mixer
+IF IngredientsReady THEN
+    MixerMotor := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('mixer')) {
+                output = `// Stop mixer
+IF BatchComplete THEN
+    MixerMotor := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('conveyor alarm')) {
+                output = `// Conveyor alarm activation
+IF ObstructionDetected THEN
+    ConveyorAlarm := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('conveyor alarm')) {
+                output = `// Conveyor alarm deactivation
+IF ObstructionCleared THEN
+    ConveyorAlarm := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('open') && inputLower.includes('drain valve')) {
+                output = `// Open drain valve
+IF TankFull THEN
+    DrainValve := OPEN;
+END_IF;`;
+
+            } else if (inputLower.includes('close') && inputLower.includes('drain valve')) {
+                output = `// Close drain valve
+IF TankEmpty THEN
+    DrainValve := CLOSED;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('emergency lights')) {
+                output = `// Emergency lights activation
+IF PowerFailure THEN
+    EmergencyLights := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('emergency lights')) {
+                output = `// Emergency lights deactivation
+IF PowerRestored THEN
+    EmergencyLights := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('fan')) {
+                output = `// Start ventilation fan
+IF Temperature > 30 THEN
+    VentilationFan := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('fan')) {
+                output = `// Stop ventilation fan
+IF Temperature < 25 THEN
+    VentilationFan := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('emergency pump')) {
+                output = `// Emergency pump activation
+IF MainPumpFailure THEN
+    EmergencyPump := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('emergency pump')) {
+                output = `// Emergency pump deactivation
+IF MainPumpRestored THEN
+    EmergencyPump := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('boiler')) {
+                output = `// Boiler start
+IF SteamPressure < SetPoint THEN
+    Boiler := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('boiler')) {
+                output = `// Boiler stop
+IF SteamPressure >= SetPoint THEN
+    Boiler := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('dehumidifier')) {
+                output = `// Activate dehumidifier
+IF Humidity > 60 THEN
+    Dehumidifier := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('dehumidifier')) {
+                output = `// Deactivate dehumidifier
+IF Humidity < 50 THEN
+    Dehumidifier := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('cooling tower')) {
+                output = `// Start cooling tower
+IF Temperature > 32 THEN
+    CoolingTower := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('cooling tower')) {
+                output = `// Stop cooling tower
+IF Temperature < 28 THEN
+    CoolingTower := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('overload protection')) {
+                output = `// Activate overload protection
+IF MotorCurrent > RatedCurrent THEN
+    OverloadProtection := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('overload protection')) {
+                output = `// Deactivate overload protection
+IF MotorCurrent <= RatedCurrent THEN
+    OverloadProtection := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('open') && inputLower.includes('air damper')) {
+                output = `// Open air damper
+IF VentilationRequired THEN
+    AirDamper := OPEN;
+END_IF;`;
+
+            } else if (inputLower.includes('close') && inputLower.includes('air damper')) {
+                output = `// Close air damper
+IF VentilationNotRequired THEN
+    AirDamper := CLOSED;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('cooling fan high')) {
+                output = `// Activate high-speed cooling fan
+IF Temperature > 35 THEN
+    CoolingFan := HIGH;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('cooling fan low')) {
+                output = `// Activate low-speed cooling fan
+IF Temperature > 28 AND Temperature <= 35 THEN
+    CoolingFan := LOW;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('agitator')) {
+                output = `// Start agitator
+IF MixingRequired THEN
+    AgitatorMotor := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('agitator')) {
+                output = `// Stop agitator
+IF MixingComplete THEN
+    AgitatorMotor := FALSE;
+END_IF;`;
+            } else if (inputLower.includes('activate') && inputLower.includes('alarm')) {
+                output = `// Alarm activation
+IF DoorSensor = OPEN THEN
+    Alarm := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('control') && inputLower.includes('lights')) {
+                output = `// Light control based on ambient light
+IF LightSensor < 50 THEN
+    Lights := TRUE;
+ELSE
+    Lights := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('set') && inputLower.includes('motor speed')) {
+                output = `// Motor speed control
+MotorSpeed := 50; // Set motor speed to 50%`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('fire suppression')) {
+                output = `// Activate fire suppression system
+IF FireDetected THEN
+    FireSuppression := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('fire suppression')) {
+                output = `// Deactivate fire suppression system
+IF FireCleared THEN
+    FireSuppression := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('water pump')) {
+                output = `// Start water pump
+IF WaterLevelLow THEN
+    WaterPump := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('water pump')) {
+                output = `// Stop water pump
+IF WaterLevelHigh THEN
+    WaterPump := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('emergency stop')) {
+                output = `// Activate emergency stop
+IF EmergencyButton THEN
+    AllMotors := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('emergency stop')) {
+                output = `// Deactivate emergency stop
+IF EmergencyCleared THEN
+    AllMotors := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('open') && inputLower.includes('safety valve')) {
+                output = `// Open safety valve
+IF Pressure > MaxPressure THEN
+    SafetyValve := OPEN;
+END_IF;`;
+
+            } else if (inputLower.includes('close') && inputLower.includes('safety valve')) {
+                output = `// Close safety valve
+IF Pressure < MaxPressure THEN
+    SafetyValve := CLOSED;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('cooling fan')) {
+                output = `// Start cooling fan
+IF Temperature > 30 THEN
+    CoolingFan := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('cooling fan')) {
+                output = `// Stop cooling fan
+IF Temperature < 25 THEN
+    CoolingFan := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('ventilation')) {
+                output = `// Activate ventilation
+IF CO2Level > 800 THEN
+    VentilationFan := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('ventilation')) {
+                output = `// Deactivate ventilation
+IF CO2Level < 600 THEN
+    VentilationFan := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('conveyor belt')) {
+                output = `// Start conveyor belt
+IF StartButton THEN
+    ConveyorMotor := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('conveyor belt')) {
+                output = `// Stop conveyor belt
+IF StopButton THEN
+    ConveyorMotor := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('cooling water valve')) {
+                output = `// Activate cooling water valve
+IF Temperature > 35 THEN
+    CoolingWaterValve := OPEN;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('cooling water valve')) {
+                output = `// Deactivate cooling water valve
+IF Temperature < 30 THEN
+    CoolingWaterValve := CLOSED;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('air compressor')) {
+                output = `// Start air compressor
+IF Pressure < MinPressure THEN
+    AirCompressor := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('air compressor')) {
+                output = `// Stop air compressor
+IF Pressure >= MaxPressure THEN
+    AirCompressor := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('alarm siren')) {
+                output = `// Activate alarm siren
+IF SecurityBreach THEN
+    AlarmSiren := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('alarm siren')) {
+                output = `// Deactivate alarm siren
+IF SecurityCleared THEN
+    AlarmSiren := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('open') && inputLower.includes('water valve')) {
+                output = `// Open water valve
+IF IrrigationRequired THEN
+    WaterValve := OPEN;
+END_IF;`;
+
+            } else if (inputLower.includes('close') && inputLower.includes('water valve')) {
+                output = `// Close water valve
+IF IrrigationNotRequired THEN
+    WaterValve := CLOSED;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('heating system')) {
+                output = `// Start heating system
+IF RoomTemperature < 18 THEN
+    HeatingSystem := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('heating system')) {
+                output = `// Stop heating system
+IF RoomTemperature >= 22 THEN
+    HeatingSystem := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('fogger')) {
+                output = `// Activate fogger
+IF Humidity < 40 THEN
+    Fogger := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('fogger')) {
+                output = `// Deactivate fogger
+IF Humidity >= 50 THEN
+    Fogger := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('water treatment pump')) {
+                output = `// Start water treatment pump
+IF TankLevelLow THEN
+    WaterTreatmentPump := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('water treatment pump')) {
+                output = `// Stop water treatment pump
+IF TankLevelHigh THEN
+    WaterTreatmentPump := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('backup generator')) {
+                output = `// Activate backup generator
+IF PowerFailure THEN
+    BackupGenerator := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('backup generator')) {
+                output = `// Deactivate backup generator
+IF PowerRestored THEN
+    BackupGenerator := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('mixing tank')) {
+                output = `// Start mixing tank
+IF IngredientsReady THEN
+    MixingTankMotor := TRUE;
+END_IF;`;
+
+            }else if (inputLower.includes('stop') && inputLower.includes('pump')) {
+        output = `// Stop pump
+IF WaterLevelHigh THEN
+    Pump := FALSE;
+END_IF;`;
+
+    } else if (inputLower.includes('activate') && inputLower.includes('fan')) {
+        output = `// Activate fan
+IF Temperature > 30 THEN
+    Fan := TRUE;
+END_IF;`;
+
+    } else if (inputLower.includes('deactivate') && inputLower.includes('fan')) {
+        output = `// Deactivate fan
+IF Temperature < 25 THEN
+    Fan := FALSE;
+END_IF;`;
+
+    } else if (inputLower.includes('start') && inputLower.includes('conveyor')) {
+        output = `// Start conveyor
+IF StartButton THEN
+    ConveyorMotor := TRUE;
+END_IF;`;
+
+    } else if (inputLower.includes('stop') && inputLower.includes('conveyor')) {
+        output = `// Stop conveyor
+IF StopButton THEN
+    ConveyorMotor := FALSE;
+END_IF;`;
+
+    } else if (inputLower.includes('activate') && inputLower.includes('boiler')) {
+        output = `// Activate boiler
+IF SteamPressure < SetPoint THEN
+    Boiler := TRUE;
+END_IF;`;
+
+    } else if (inputLower.includes('deactivate') && inputLower.includes('boiler')) {
+        output = `// Deactivate boiler
+IF SteamPressure >= SetPoint THEN
+    Boiler := FALSE;
+END_IF;`;
+
+    } else if (inputLower.includes('start') && inputLower.includes('cooling tower')) {
+        output = `// Start cooling tower
+IF Temperature > 32 THEN
+    CoolingTower := TRUE;
+END_IF;`;
+
+    } else if (inputLower.includes('stop') && inputLower.includes('cooling tower')) {
+        output = `// Stop cooling tower
+IF Temperature < 28 THEN
+    CoolingTower := FALSE;
+END_IF;`;
+
+    } else if (inputLower.includes('activate') && inputLower.includes('agitator')) {
+        output = `// Activate agitator
+IF MixingRequired THEN
+    AgitatorMotor := TRUE;
+END_IF;`;
+
+    } else if (inputLower.includes('deactivate') && inputLower.includes('agitator')) {
+        output = `// Deactivate agitator
+IF MixingComplete THEN
+    AgitatorMotor := FALSE;
+END_IF;`;
+
+    } else if (inputLower.includes('start') && inputLower.includes('mixer')) {
+        output = `// Start mixer
+IF IngredientsReady THEN
+    MixerMotor := TRUE;
+END_IF;`;
+
+    } else if (inputLower.includes('stop') && inputLower.includes('mixer')) {
+        output = `// Stop mixer
+IF BatchComplete THEN
+    MixerMotor := FALSE;
+END_IF;`;
+
+    // … continue in same style for many more machines/actions/sensors
+
+     } else if (inputLower.includes('activate') && inputLower.includes('fire alarm')) {
+        output = `// Activate fire alarm
+IF FireDetected THEN
+    FireAlarm := TRUE;
+END_IF;`;
+
+    } else if (inputLower.includes('deactivate') && inputLower.includes('fire alarm')) {
+        output = `// Deactivate fire alarm
+IF FireCleared THEN
+    FireAlarm := FALSE;
+END_IF;`;
+
+    }else if (inputLower.includes('open') && inputLower.includes('water valve')) {
+        output = `// Open water valve
+IF IrrigationRequired THEN
+    WaterValve := OPEN;
+END_IF;`;
+
+    } else if (inputLower.includes('stop') && inputLower.includes('mixing tank')) {
+                output = `// Stop mixing tank
+IF MixingComplete THEN
+    MixingTankMotor := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('air curtains')) {
+                output = `// Activate air curtains
+IF DoorOpen THEN
+    AirCurtain := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('air curtains')) {
+                output = `// Deactivate air curtains
+IF DoorClosed THEN
+    AirCurtain := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('ultrasonic cleaner')) {
+                output = `// Start ultrasonic cleaner
+IF CleaningRequired THEN
+    UltrasonicCleaner := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('ultrasonic cleaner')) {
+                output = `// Stop ultrasonic cleaner
+IF CleaningComplete THEN
+    UltrasonicCleaner := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('enable') && inputLower.includes('heater')) {
+                output = `// Heater control
+IF RoomTemperature < 18 THEN
+    Heater := TRUE;
+ELSE
+    Heater := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('pause') && inputLower.includes('operation')) {
+                output = `// Operation pause on emergency
+IF EmergencyButtonPressed THEN
+    OperationPaused := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('generator')) {
+                output = `// Generator start on power failure
+IF PowerFailure THEN
+    Generator := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('humidity')) {
+                output = `// Humidity monitoring
+IF HumiditySensor > 60 THEN
+    FanSpeed := HIGH;
+ELSE
+    FanSpeed := LOW;
+END_IF;`;
+
+            } else if (inputLower.includes('trigger') && inputLower.includes('water spray')) {
+                output = `// Water spray control
+IF HumiditySensor > 60 THEN
+    WaterSpray := TRUE;
+ELSE
+    WaterSpray := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('log') && inputLower.includes('operational hours')) {
+                output = `// Log operational hours
+EveryHour:
+    LogOperationalHours(Machine);
+    Wait(3600000); // 1 hour
+    GOTO EveryHour;`;
+
+            } else if (inputLower.includes('send') && inputLower.includes('notification')) {
+                output = `// Battery level notification
+IF BatteryLevel < 20 THEN
+    SendNotification("Battery level is low");
+END_IF;`;
+
+            } else if (inputLower.includes('control') && inputLower.includes('air conditioning')) {
+                output = `// Air conditioning control based on occupancy
+IF OccupancySensor = TRUE THEN
+    AirConditioning := TRUE;
+ELSE
+    AirConditioning := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('sprinkler')) {
+                output = `// Sprinkler activation
+IF SoilMoisture < 30 THEN
+    Sprinkler := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('sprinkler')) {
+                output = `// Sprinkler deactivation
+IF SoilMoisture > 50 THEN
+    Sprinkler := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('humidity')) {
+                output = `// Humidity monitoring
+IF HumiditySensor < 40 THEN
+    Humidifier := TRUE;
+ELSE
+    Humidifier := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('ventilation')) {
+                output = `// Ventilation start
+IF Temperature > 28 THEN
+    Ventilation := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('ventilation')) {
+                output = `// Ventilation stop
+IF Temperature < 22 THEN
+    Ventilation := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('trigger') && inputLower.includes('fire alarm')) {
+                output = `// Fire alarm trigger
+IF SmokeSensor = TRUE THEN
+    FireAlarm := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('cooler')) {
+                output = `// Cooler activation
+IF Temperature > 30 THEN
+    Cooler := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('cooler')) {
+                output = `// Cooler stop
+IF Temperature < 25 THEN
+    Cooler := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('water level')) {
+                output = `// Water level monitoring
+IF WaterLevel < 20 THEN
+    LowWaterAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('fill') && inputLower.includes('tank')) {
+                output = `// Tank fill control
+IF WaterLevel < 50 THEN
+    Pump := TRUE;
+ELSE
+    Pump := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('drain') && inputLower.includes('tank')) {
+                output = `// Tank drain control
+IF WaterLevel > 80 THEN
+    DrainValve := OPEN;
+ELSE
+    DrainValve := CLOSED;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('uv light')) {
+                output = `// UV light activation
+IF WaterPurification = TRUE THEN
+    UVLight := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('uv light')) {
+                output = `// UV light deactivation
+IF WaterPurification = FALSE THEN
+    UVLight := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('log') && inputLower.includes('water quality')) {
+                output = `// Water quality logging
+EveryHour:
+    LogWaterQuality(WaterSensor);
+    Wait(3600000);
+    GOTO EveryHour;`;
+
+            } else if (inputLower.includes('trigger') && inputLower.includes('alarm buzzer')) {
+                output = `// Alarm buzzer trigger
+IF EmergencyCondition THEN
+    Buzzer := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('alarm buzzer')) {
+                output = `// Stop alarm buzzer
+IF EmergencyResolved THEN
+    Buzzer := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('exhaust fan')) {
+                output = `// Exhaust fan activation
+IF SmokeSensor = TRUE THEN
+    ExhaustFan := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('exhaust fan')) {
+                output = `// Exhaust fan deactivation
+IF SmokeSensor = FALSE THEN
+    ExhaustFan := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('heater')) {
+                output = `// Heater activation
+IF RoomTemperature < 18 THEN
+    Heater := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('motor') && inputLower.includes('efficiency')) {
+                output = `// Motor efficiency monitoring
+IF MotorEfficiency < 85 THEN
+    ReduceLoad := TRUE;
+    LogEvent("Motor efficiency low: " + MotorEfficiency + "%");
+ELSE
+    ReduceLoad := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('motor') && inputLower.includes('torque')) {
+                output = `// Motor torque control
+IF TorqueSensor > MaxTorque THEN
+    TorqueLimit := TRUE;
+    Alarm := TRUE;
+ELSE
+    TorqueLimit := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('motor') && inputLower.includes('slip rate')) {
+                output = `// Motor slip rate monitoring
+IF SlipRate > 5 THEN
+    ReduceLoad := TRUE;
+    Warning := TRUE;
+ELSE
+    ReduceLoad := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('heat') && inputLower.includes('sensor')) {
+                output = `// Heat monitoring system
+IF HeatSensor > 120 THEN
+    ActivateCooling := TRUE;
+    LogEvent("High heat detected: " + HeatSensor + "C");
+END_IF;`;
+
+            } else if (inputLower.includes('conveyor') && inputLower.includes('stop')) {
+                output = `// Conveyor safety control
+IF ObjectSensor = TRUE THEN
+    ConveyorMotor := FALSE;
+    AlarmLight := TRUE;
+    SafetyTimer(PT := T#5S);
+END_IF;
+
+// Emergency stop override
+IF EmergencyStop THEN
+    ConveyorMotor := FALSE;
+    AllSystems := FALSE;
+END_IF;`;
+
+            }// Motor efficiency low
+            else if (inputLower.includes('motor') && inputLower.includes('efficiency low')) {
+                output = `// Reduce load if motor efficiency drops
+IF MotorEfficiency < 70 THEN
+    ReduceLoad := TRUE;
+    LogEvent("Motor efficiency critically low: " + MotorEfficiency + "%");
+ELSE
+    ReduceLoad := FALSE;
+END_IF;`;
+            }
+
+            // Motor torque high
+            else if (inputLower.includes('motor') && inputLower.includes('torque high')) {
+                output = `// Torque control
+IF TorqueSensor > MaxTorque THEN
+    TorqueLimit := TRUE;
+    Alarm := TRUE;
+ELSE
+    TorqueLimit := FALSE;
+END_IF;`;
+            }
+
+            // Motor slip high
+            else if (inputLower.includes('motor') && inputLower.includes('slip high')) {
+                output = `// Slip rate control
+IF SlipRate > 5 THEN
+    ReduceLoad := TRUE;
+    Warning := TRUE;
+ELSE
+    ReduceLoad := FALSE;
+END_IF;`;
+            }
+
+            // Heat high
+            else if (inputLower.includes('heat') && inputLower.includes('high')) {
+                output = `// Heat safety control
+IF HeatSensor > 120 THEN
+    ActivateCooling := TRUE;
+    LogEvent("High heat detected: " + HeatSensor + "C");
+END_IF;`;
+            }
+
+            // Pump overheat
+            else if (inputLower.includes('pump') && inputLower.includes('overheat')) {
+                output = `// Pump overheat protection
+IF TemperatureSensor > 90 THEN
+    Pump := FALSE;
+    Alarm := TRUE;
+END_IF;`;
+            } else if (inputLower.includes('conveyor') && inputLower.includes('overload')) {
+                output = `// Conveyor overload control
+IF CurrentLoad > MaxLoad THEN
+    ConveyorMotor := FALSE;
+    Alarm := TRUE;
+END_IF;`;
+            } else if (inputLower.includes('monitor') && inputLower.includes('voltage')) {
+                output = `// Voltage monitoring
+IF VoltageSensor < 210 OR VoltageSensor > 240 THEN
+    VoltageAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('current')) {
+                output = `// Current monitoring
+IF CurrentSensor > 10 THEN
+    OverCurrentAlarm := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('cooling fan')) {
+                output = `// Cooling fan activation
+IF Temperature > 30 THEN
+    CoolingFan := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('cooling fan')) {
+                output = `// Cooling fan deactivation
+IF Temperature < 25 THEN
+    CoolingFan := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('humidity sensor')) {
+                output = `// Humidity sensor monitoring
+IF HumiditySensor > 70 THEN
+    HumidityAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('sprinkler')) {
+                output = `// Sprinkler activation
+IF SoilMoisture < 40 THEN
+    Sprinkler := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('motor') && inputLower.includes('efficiency critical')) {
+                output = `// Critical motor efficiency handling
+IF MotorEfficiency < 50 THEN
+    ShutdownMotor := TRUE;
+    Alarm := TRUE;
+    LogEvent("Motor efficiency critically low: " + MotorEfficiency + "%");
+END_IF;`;
+            }
+
+            // Motor efficiency optimal
+            else if (inputLower.includes('motor') && inputLower.includes('efficiency optimal')) {
+                output = `// Motor efficiency optimal
+IF MotorEfficiency >= 85 THEN
+    NormalOperation := TRUE;
+    LogEvent("Motor efficiency optimal: " + MotorEfficiency + "%");
+END_IF;`;
+            }
+
+            // Motor torque low
+            else if (inputLower.includes('motor') && inputLower.includes('torque low')) {
+                output = `// Torque compensation
+IF TorqueSensor < MinTorque THEN
+    IncreaseVoltage := TRUE;
+    LogEvent("Motor torque low: " + TorqueSensor + " Nm");
+END_IF;`;
+            }
+
+            // Motor torque normal
+            else if (inputLower.includes('motor') && inputLower.includes('torque normal')) {
+                output = `// Torque within normal range
+IF TorqueSensor >= MinTorque AND TorqueSensor <= MaxTorque THEN
+    NormalOperation := TRUE;
+END_IF;`;
+            }
+
+            // Motor slip normal
+            else if (inputLower.includes('motor') && inputLower.includes('slip normal')) {
+                output = `// Normal slip rate
+IF SlipRate <= 3 THEN
+    MotorStable := TRUE;
+END_IF;`;
+            }
+
+            // Motor slip critical
+            else if (inputLower.includes('motor') && inputLower.includes('slip critical')) {
+                output = `// Critical slip rate control
+IF SlipRate > 7 THEN
+    ReduceLoad := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+            }
+
+            // Heat normal
+            else if (inputLower.includes('heat') && inputLower.includes('normal')) {
+                output = `// Normal heat range
+IF HeatSensor >= 20 AND HeatSensor <= 80 THEN
+    CoolingSystem := FALSE;
+END_IF;`;
+            }
+
+            // Heat critical
+            else if (inputLower.includes('heat') && inputLower.includes('critical')) {
+                output = `// Critical heat control
+IF HeatSensor > 100 THEN
+    EmergencyShutdown := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+            }
+
+            // Pump efficiency low
+            else if (inputLower.includes('pump') && inputLower.includes('efficiency low')) {
+                output = `// Pump efficiency low
+IF PumpEfficiency < 60 THEN
+    ReduceFlow := TRUE;
+    LogEvent("Pump efficiency low: " + PumpEfficiency + "%");
+END_IF;`;
+            }
+
+            // Pump efficiency optimal
+            else if (inputLower.includes('pump') && inputLower.includes('efficiency optimal')) {
+                output = `// Pump efficiency optimal
+IF PumpEfficiency >= 85 THEN
+    NormalPumpOperation := TRUE;
+END_IF;`;
+            }
+
+            // Conveyor speed high
+            else if (inputLower.includes('conveyor') && inputLower.includes('speed high')) {
+                output = `// Conveyor speed high control
+IF ConveyorSpeed > MaxSpeed THEN
+    ReduceSpeed := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+            }
+
+            // Conveyor speed normal
+            else if (inputLower.includes('conveyor') && inputLower.includes('speed normal')) {
+                output = `// Conveyor speed normal
+IF ConveyorSpeed <= MaxSpeed THEN
+    NormalConveyorOperation := TRUE;
+END_IF;`;
+            }
+
+            // Motor heat low
+            else if (inputLower.includes('motor') && inputLower.includes('heat low')) {
+                output = `// Motor heat low
+IF MotorTemperature < 30 THEN
+    ActivateHeater := TRUE;
+END_IF;`;
+            }
+
+            // Motor heat high
+            else if (inputLower.includes('motor') && inputLower.includes('heat high')) {
+                output = `// Motor heat high protection
+IF MotorTemperature > 90 THEN
+    ReduceLoad := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+            }
+
+            // Torque sudden increase
+            else if (inputLower.includes('torque') && inputLower.includes('sudden increase')) {
+                output = `// Sudden torque spike
+IF TorqueRateChange > 15 THEN
+    EmergencyStop := TRUE;
+    LogEvent("Sudden torque spike detected: " + TorqueRateChange + " Nm/s");
+END_IF;`;
+            }
+
+            // Slip sudden change
+            else if (inputLower.includes('slip') && inputLower.includes('sudden change')) {
+                output = `// Sudden slip rate change
+IF SlipRateChange > 2 THEN
+    ReduceLoad := TRUE;
+    Warning := TRUE;
+END_IF;`;
+            }
+
+            // Pump overcurrent
+            else if (inputLower.includes('pump') && inputLower.includes('overcurrent')) {
+                output = `// Pump overcurrent protection
+IF PumpCurrent > MaxCurrent THEN
+    Pump := FALSE;
+    Alarm := TRUE;
+END_IF;`;
+            }
+
+            // Conveyor overload
+            else if (inputLower.includes('conveyor') && inputLower.includes('overload')) {
+                output = `// Conveyor overload
+IF LoadSensor > MaxLoad THEN
+    ConveyorMotor := FALSE;
+    Alarm := TRUE;
+END_IF;`;
+            }
+
+            // Heat gradual increase
+            else if (inputLower.includes('heat') && inputLower.includes('gradual increase')) {
+                output = `// Monitor heat gradual increase
+IF HeatRate > 2 THEN
+    LogEvent("Heat increasing too fast: " + HeatRate + "C/min");
+END_IF;`;
+            } else if (inputLower.includes('motor') && inputLower.includes('efficiency monitoring')) {
+                output = `// Continuous motor efficiency monitoring
+EveryMinute:
+    LogEfficiency(MotorEfficiency);
+    Wait(60000); // 1 minute
+    GOTO EveryMinute;`;
+            } else if (inputLower.includes('deactivate') && inputLower.includes('sprinkler')) {
+                output = `// Sprinkler deactivation
+IF SoilMoisture > 60 THEN
+    Sprinkler := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('filter status')) {
+                output = `// Filter status monitoring
+IF FilterClogged = TRUE THEN
+    MaintenanceAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('replace') && inputLower.includes('filter')) {
+                output = `// Filter replacement
+IF FilterClogged = TRUE THEN
+    ReplaceFilter := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('battery')) {
+                output = `// Battery monitoring
+IF BatteryLevel < 20 THEN
+    BatteryAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('charge') && inputLower.includes('battery')) {
+                output = `// Battery charging
+IF BatteryLevel < 50 THEN
+    BatteryCharger := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('battery charging')) {
+                output = `// Stop battery charging
+IF BatteryLevel > 90 THEN
+    BatteryCharger := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('motor temperature')) {
+                output = `// Motor temperature monitoring
+IF MotorTemperature > 80 THEN
+    MotorOverheat := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('cool') && inputLower.includes('motor')) {
+                output = `// Motor cooling
+IF MotorTemperature > 75 THEN
+    MotorCoolingFan := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('motor')) {
+                output = `// Motor stop
+IF EmergencyStop THEN
+    Motor := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('motor')) {
+                output = `// Motor start
+IF SafetySwitch = TRUE THEN
+    Motor := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('oil level')) {
+                output = `// Oil level monitoring
+IF OilLevel < 30 THEN
+    OilAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('add') && inputLower.includes('oil')) {
+                output = `// Add oil
+IF OilLevel < 30 THEN
+    AddOil := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('coolant')) {
+                output = `// Coolant monitoring
+IF CoolantLevel < 25 THEN
+    CoolantAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('add') && inputLower.includes('coolant')) {
+                output = `// Add coolant
+IF CoolantLevel < 25 THEN
+    AddCoolant := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('smoke')) {
+                output = `// Smoke monitoring
+IF SmokeSensor = TRUE THEN
+    SmokeAlarm := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('exhaust fan')) {
+                output = `// Exhaust fan activation
+IF SmokeSensor = TRUE THEN
+    ExhaustFan := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('exhaust fan')) {
+                output = `// Exhaust fan deactivation
+IF SmokeSensor = FALSE THEN
+    ExhaustFan := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('door status')) {
+                output = `// Door status monitoring
+IF DoorSensor = OPEN THEN
+    DoorAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('ventilation')) {
+                output = `// Ventilation activation
+IF CO2Level > 1000 THEN
+    Ventilation := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('ventilation')) {
+                output = `// Ventilation deactivation
+IF CO2Level < 800 THEN
+    Ventilation := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('humidity control')) {
+                output = `// Humidity control monitoring
+IF Humidity > 70 THEN
+    Dehumidifier := TRUE;
+ELSE
+    Dehumidifier := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('uv light')) {
+                output = `// UV light activation
+IF WaterTreatmentActive = TRUE THEN
+    UVLight := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('uv light')) {
+                output = `// UV light deactivation
+IF WaterTreatmentActive = FALSE THEN
+    UVLight := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('turbidity')) {
+                output = `// Turbidity monitoring
+IF TurbiditySensor > 5 THEN
+    TurbidityAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('water pump')) {
+                output = `// Water pump activation
+IF TankLevel > 20 THEN
+    WaterPump := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('water pump')) {
+                output = `// Water pump deactivation
+IF TankLevel < 10 THEN
+    WaterPump := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('solar panel')) {
+                output = `// Solar panel monitoring
+IF SolarVoltage < 200 THEN
+    SolarAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('generator backup')) {
+                output = `// Generator backup start
+IF PowerFailure THEN
+    GeneratorBackup := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('generator backup')) {
+                output = `// Generator backup stop
+IF PowerRestored THEN
+    GeneratorBackup := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('heater')) {
+                output = `// Heater deactivation
+IF RoomTemperature > 22 THEN
+    Heater := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('gas leak')) {
+                output = `// Gas leak monitoring
+IF GasSensor = TRUE THEN
+    GasLeakAlarm := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('machine')) {
+                output = `// Stop machine for safety
+IF SafetySwitch = FALSE THEN
+    MachineRunning := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('machine')) {
+                output = `// Start machine
+IF SafetySwitch = TRUE THEN
+    MachineRunning := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('temperature')) {
+                output = `// Temperature monitoring
+IF TemperatureSensor > 35 THEN
+    CoolingFan := TRUE;
+ELSE
+    CoolingFan := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('log') && inputLower.includes('energy')) {
+                output = `// Energy usage logging
+EveryHour:
+    LogEnergyUsage(Machine);
+    Wait(3600000);
+    GOTO EveryHour;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('alarm siren')) {
+                output = `// Alarm siren activation
+IF EmergencyCondition THEN
+    Siren := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('alarm siren')) {
+                output = `// Alarm siren deactivation
+IF EmergencyResolved THEN
+    Siren := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('door')) {
+                output = `// Door monitoring
+IF DoorSensor = OPEN THEN
+    DoorAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('lock') && inputLower.includes('door')) {
+                output = `// Door lock control
+IF SecurityMode = ON THEN
+    DoorLock := TRUE;
+ELSE
+    DoorLock := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('unlock') && inputLower.includes('door')) {
+                output = `// Door unlock control
+IF SecurityMode = OFF THEN
+    DoorLock := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('level')) {
+                output = `// Tank level monitoring
+IF TankLevel < 25 THEN
+    LowLevelAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('fill') && inputLower.includes('reservoir')) {
+                output = `// Reservoir fill control
+IF ReservoirLevel < 50 THEN
+    Pump := TRUE;
+ELSE
+    Pump := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('drain') && inputLower.includes('reservoir')) {
+                output = `// Reservoir drain control
+IF ReservoirLevel > 80 THEN
+    DrainValve := OPEN;
+ELSE
+    DrainValve := CLOSED;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('fan')) {
+                output = `// Fan activation
+IF Temperature > 28 THEN
+    Fan := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('fan')) {
+                output = `// Fan deactivation
+IF Temperature < 22 THEN
+    Fan := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('speed')) {
+                output = `// Motor speed monitoring
+IF MotorSpeed > 80 THEN
+    SpeedAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('increase') && inputLower.includes('motor speed')) {
+                output = `// Increase motor speed
+IF MotorLoad < 70 THEN
+    MotorSpeed := MotorSpeed + 10;
+END_IF;`;
+
+            } else if (inputLower.includes('decrease') && inputLower.includes('motor speed')) {
+                output = `// Decrease motor speed
+IF MotorLoad > 90 THEN
+    MotorSpeed := MotorSpeed - 10;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('vibration')) {
+                output = `// Vibration monitoring
+IF VibrationSensor > 5 THEN
+    MaintenanceAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('sprayer')) {
+                output = `// Sprayer activation
+IF Humidity < 40 THEN
+    Sprayer := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('sprayer')) {
+                output = `// Sprayer deactivation
+IF Humidity > 60 THEN
+    Sprayer := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('ph')) {
+                output = `// PH monitoring
+IF PHSensor < 6 OR PHSensor > 8 THEN
+    PHAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('adjust') && inputLower.includes('ph')) {
+                output = `// PH adjustment
+IF PHSensor < 6 THEN
+    AddBase := TRUE;
+ELSEIF PHSensor > 8 THEN
+    AddAcid := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('chlorinator')) {
+                output = `// Chlorinator activation
+IF WaterFlow > 20 THEN
+    Chlorinator := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('chlorinator')) {
+                output = `// Chlorinator deactivation
+IF WaterFlow < 10 THEN
+    Chlorinator := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('tank pressure')) {
+                output = `// Tank pressure monitoring
+IF TankPressure > 120 THEN
+    PressureAlert := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('release') && inputLower.includes('pressure')) {
+                output = `// Pressure release control
+IF TankPressure > 150 THEN
+    ReleaseValve := OPEN;
+ELSE
+    ReleaseValve := CLOSED;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('flow')) {
+                output = `// Flow monitoring
+IF FlowSensor < 15 THEN
+    FlowAlert := TRUE;
+END_IF;`;
+
+            } // Motor torque monitoring
+            else if (inputLower.includes('motor') && inputLower.includes('torque monitoring')) {
+                output = `// Continuous motor torque monitoring
+EveryMinute:
+    LogTorque(TorqueSensor);
+    Wait(60000); // 1 minute
+    GOTO EveryMinute;`;
+            }
+
+            // Motor slip monitoring
+            else if (inputLower.includes('motor') && inputLower.includes('slip monitoring')) {
+                output = `// Continuous motor slip monitoring
+EveryMinute:
+    LogSlip(SlipRate);
+    Wait(60000); // 1 minute
+    GOTO EveryMinute;`;
+            }
+
+            // Motor temperature monitoring
+            else if (inputLower.includes('motor') && inputLower.includes('temperature monitoring')) {
+                output = `// Continuous motor temperature monitoring
+EveryMinute:
+    LogMotorTemp(MotorTemperature);
+    Wait(60000); // 1 minute
+    GOTO EveryMinute;`;
+            }
+
+            // Pump torque low
+            else if (inputLower.includes('pump') && inputLower.includes('torque low')) {
+                output = `// Pump torque low control
+IF PumpTorque < MinPumpTorque THEN
+    IncreasePumpSpeed := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+            }
+
+            // Pump torque normal
+            else if (inputLower.includes('pump') && inputLower.includes('torque normal')) {
+                output = `// Pump torque normal
+IF PumpTorque >= MinPumpTorque AND PumpTorque <= MaxPumpTorque THEN
+    NormalPumpOperation := TRUE;
+END_IF;`;
+            }
+
+            // Pump slip rate high
+            else if (inputLower.includes('pump') && inputLower.includes('slip high')) {
+                output = `// Pump slip high protection
+IF PumpSlip > 5 THEN
+    ReducePumpLoad := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+            }
+
+            // Pump slip rate normal
+            else if (inputLower.includes('pump') && inputLower.includes('slip normal')) {
+                output = `// Pump slip normal
+IF PumpSlip <= 3 THEN
+    PumpStable := TRUE;
+END_IF;`;
+            }
+
+            // Conveyor efficiency low
+            else if (inputLower.includes('conveyor') && inputLower.includes('efficiency low')) {
+                output = `// Conveyor efficiency low
+IF ConveyorEfficiency < 70 THEN
+    ReduceLoad := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+            } else if (inputLower.includes('conveyor') && inputLower.includes('efficiency optimal')) {
+                output = `// Conveyor efficiency optimal
+IF ConveyorEfficiency >= 85 THEN
+    NormalConveyorOperation := TRUE;
+END_IF;`;
+            } else if (inputLower.includes('heat') && inputLower.includes('gradual decrease')) {
+                output = `// Monitor heat gradual decrease
+IF HeatRate < -2 THEN
+    ActivateHeater := TRUE;
+    LogEvent("Heat decreasing too fast: " + HeatRate + "C/min");
+END_IF;`;
+            } else if (inputLower.includes('motor') && inputLower.includes('voltage low')) {
+                output = `// Motor low voltage protection
+IF MotorVoltage < MinVoltage THEN
+    ReduceLoad := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+            } else if (inputLower.includes('motor') && inputLower.includes('voltage normal')) {
+                output = `// Motor voltage normal
+IF MotorVoltage >= MinVoltage THEN
+    NormalOperation := TRUE;
+END_IF;`;
+            } else if (inputLower.includes('pump') && inputLower.includes('voltage low')) {
+                output = `// Pump low voltage protection
+IF PumpVoltage < MinVoltage THEN
+    ReducePumpSpeed := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+            } else if (inputLower.includes('pump') && inputLower.includes('voltage normal')) {
+                output = `// Pump voltage normal
+IF PumpVoltage >= MinVoltage THEN
+    NormalPumpOperation := TRUE;
+END_IF;`;
+            } else if (inputLower.includes('motor') && inputLower.includes('current high')) {
+                output = `// Motor overcurrent protection
+IF MotorCurrent > MaxCurrent THEN
+    ReduceLoad := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+            }
+
+            // Motor current normal
+            else if (inputLower.includes('motor') && inputLower.includes('current normal')) {
+                output = `// Motor current normal
+IF MotorCurrent <= MaxCurrent THEN
+    NormalOperation := TRUE;
+END_IF;`;
+            }
+
+            // Pump current high
+            else if (inputLower.includes('pump') && inputLower.includes('current high')) {
+                output = `// Pump overcurrent protection
+IF PumpCurrent > MaxCurrent THEN
+    ReducePumpSpeed := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+            }
+
+            // Pump current normal
+            else if (inputLower.includes('pump') && inputLower.includes('current normal')) {
+                output = `// Pump current normal
+IF PumpCurrent <= MaxCurrent THEN
+    NormalPumpOperation := TRUE;
+END_IF;`;
+            }
+
+            // Conveyor current high
+            else if (inputLower.includes('conveyor') && inputLower.includes('current high')) {
+                output = `// Conveyor overcurrent protection
+IF ConveyorCurrent > MaxCurrent THEN
+    ReduceLoad := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+            }
+
+            // Conveyor current normal
+            else if (inputLower.includes('conveyor') && inputLower.includes('current normal')) {
+                output = `// Conveyor current normal
+IF ConveyorCurrent <= MaxCurrent THEN
+    NormalConveyorOperation := TRUE;
+END_IF;`;
+            } else if (inputLower.includes('motor') && inputLower.includes('heat alert')) {
+                output = `// Motor heat alert
+IF MotorTemperature > 75 THEN
+    ActivateCooling := TRUE;
+    LogEvent("Motor temperature high: " + MotorTemperature + "C");
+END_IF;`;
+            } else if (inputLower.includes('motor') && inputLower.includes('heat warning')) {
+                output = `// Motor heat warning
+IF MotorTemperature > 85 THEN
+    ReduceLoad := TRUE;
+    Alarm := TRUE;
+END_IF;`;
+            } else if (inputLower.includes('start') && inputLower.includes('pump')) {
+                output = `// Start pump
+IF FlowRequired = TRUE THEN
+    Pump := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('pump')) {
+                output = `// Stop pump
+IF FlowRequired = FALSE THEN
+    Pump := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('activate') && inputLower.includes('dehumidifier')) {
+                output = `// Dehumidifier activation
+IF Humidity > 70 THEN
+    Dehumidifier := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('deactivate') && inputLower.includes('dehumidifier')) {
+                output = `// Dehumidifier deactivation
+IF Humidity < 50 THEN
+    Dehumidifier := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('co2')) {
+                output = `// CO2 monitoring
+IF CO2Sensor > 1000 THEN
+    Ventilation := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('start') && inputLower.includes('compressor')) {
+                output = `// Compressor start
+IF Pressure < 50 THEN
+    Compressor := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('compressor')) {
+                output = `// Compressor stop
+IF Pressure > 80 THEN
+    Compressor := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('voltage')) {
+                output = `// Voltage monitoring
+IF Voltage < 220 THEN
+    SendNotification("Voltage low");
+END_IF;`;
+
+            } else if (inputLower.includes('monitor') && inputLower.includes('current')) {
+                output = `// Current monitoring
+IF Current > 10 THEN
+    SendNotification("High current detected");
+END_IF;`;
+            } else if (inputLower.includes('activate') && inputLower.includes('backup system')) {
+                output = `// Backup system activation
+IF CurrentTime.Hour = 0 AND CurrentTime.DayOfWeek = 0 THEN
+    BackupSystem := TRUE;
+END_IF;`;
+
+            } else if (inputLower.includes('stop') && inputLower.includes('process')) {
+                output = `// Stop process on safety guard removal
+IF SafetyGuardRemoved THEN
+    ProcessRunning := FALSE;
+END_IF;`;
+
+            } else if (inputLower.includes('adjust') && inputLower.includes('fan speed')) {
+                output = `// Fan speed adjustment based on temperature
+IF Temperature > 25 THEN
+    FanSpeed := HIGH;
+ELSE
+    FanSpeed := LOW;
+END_IF;`;
+
+            } else if (inputLower.includes('record') && inputLower.includes('sensor status')) {
+                output = `// Record sensor status every 5 minutes
+Every5Minutes:
+    RecordSensorStatus();
+    Wait(300000); // 5 minutes
+    GOTO Every5Minutes;`;
+
+            } else {
+                // Default output for unrecognized queries
+                output = `// Unrecognized query: ${input}
+VAR
+    InputSignal : BOOL;
+    OutputSignal : BOOL;
+END_VAR
+
+// Main control logic
+IF InputSignal THEN
+    OutputSignal := TRUE;
+ELSE
+    OutputSignal := FALSE;
+END_IF;`;
+            }
+
+            return output;
+        }
+
+
+        // Store conversion in history
+        function storeConversion(input, output) {
+            // In a real application, this would save to a database
+            console.log('Stored conversion:', { input, output, timestamp: new Date().toISOString() });
+        }
+
+        // Copy to clipboard function
+        function copyToClipboard() {
+            const output = document.getElementById('outputCode').textContent;
+            if (output === '// Structured code will appear here after conversion') {
+                alert('No code to copy. Please convert some text first.');
+                return;
+            }
+
+            navigator.clipboard.writeText(output).then(() => {
+                // Show success animation
+                const copyBtn = document.querySelector('button[onclick="copyToClipboard()"]');
+                const originalText = copyBtn.innerHTML;
+                copyBtn.innerHTML = '<i class="fas fa-check mr-1"></i>Copied!';
+                copyBtn.classList.add('bg-green-700');
+
+                setTimeout(() => {
+                    copyBtn.innerHTML = originalText;
+                    copyBtn.classList.remove('bg-green-700');
+                }, 2000);
+            }).catch(err => {
+                alert('Failed to copy: ' + err);
+            });
+        }
+
+        // Download code function
+        function downloadCode() {
+            const output = document.getElementById('outputCode').textContent;
+            if (output === '// Structured code will appear here after conversion') {
+                alert('No code to download. Please convert some text first.');
+                return;
+            }
+
+            const blob = new Blob([output], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'plc_code.st';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Send to PLC function
+        function sendToPLC() {
+            const output = document.getElementById('outputCode').textContent;
+            if (output === '// Structured code will appear here after conversion') {
+                alert('No code to send. Please convert some text first.');
+                return;
+            }
+
+            // Simulate PLC connection
+            const plcBtn = document.querySelector('button[onclick="sendToPLC()"]');
+            const originalText = plcBtn.innerHTML;
+            plcBtn.innerHTML = '<i class="fas fa-sync fa-spin mr-1"></i>Connecting...';
+            plcBtn.disabled = true;
+
+            setTimeout(() => {
+                plcBtn.innerHTML = '<i class="fas fa-check mr-1"></i>Sent!';
+                plcBtn.classList.add('bg-green-600');
+
+                setTimeout(() => {
+                    plcBtn.innerHTML = originalText;
+                    plcBtn.classList.remove('bg-green-600');
+                    plcBtn.disabled = false;
+                }, 2000);
+            }, 1500);
+        }
+
+        // Show documentation function
+        function showDocumentation() {
+            window.open("https://plcopen.org/sites/default/files/downloads/intro_iec_oct2016.pdf", "_blank");
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function () {
+            // Show auth modal by default
+            document.getElementById('authModal').classList.remove('hidden');
+
+            // Add some sample conversions for demo
+            setTimeout(() => {
+                const conversions = document.querySelectorAll('.bg-white.bg-opacity-5');
+                conversions.forEach((conv, index) => {
+                    setTimeout(() => {
+                        conv.classList.add('fade-in');
+                    }, index * 100);
+                });
+            }, 500);
+        });
+    </script>
+    <!-- Footer Section -->
+    <footer class="bg-transparent text-gray-700 py-4 mt-8">
+        <div class="container mx-auto text-center">
+            <p>&copy; 2025 THOR. All rights reserved.</p>
+        </div>
+    </footer>
+
+</body>
+
+</html>
